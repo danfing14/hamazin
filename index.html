@@ -746,7 +746,7 @@ render();
   const ua = navigator.userAgent || '';
   const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   const isAndroid = /Android/i.test(ua);
-  const inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|TikTok|musical_ly|Bytedance|Line\//i.test(ua);
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|TikTok|musical_ly|Bytedance|Line\/|GSA\/|Snapchat|LinkedInApp/i.test(ua);
   const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
   const DKEY = 'mazin_install_hide';
   let hidden = false;
@@ -778,7 +778,7 @@ render();
       return;
     }
     if (inApp) {
-      guide('<p class="note">אתה בתוך אינסטגרם, ומכאן אי אפשר להוסיף למסך הבית.</p><ol><li>לחץ על ' + DOTS + ' בפינה למעלה.</li><li>בחר <b>"פתח בדפדפן החיצוני"</b> (Safari).</li><li>שם לחץ שוב על <b>"הוסף למסך הבית"</b>.</li></ol>');
+      guide('<p class="note">האתר נפתח בתוך אפליקציה אחרת (אינסטגרם, גוגל וכו\'), ומשם אי אפשר להוסיף למסך הבית.</p><ol><li>לחץ על ' + DOTS + ' או על כפתור השיתוף ' + SHARE + '.</li><li>בחר <b>"פתיחה ב-Safari"</b>.</li><li>ב-Safari לחץ שוב על <b>"הוסף למסך הבית"</b>.</li></ol>');
       return;
     }
     if (isIOS) {
