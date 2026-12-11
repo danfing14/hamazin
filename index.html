@@ -122,6 +122,17 @@
   #imgModal img { width: 100%; height: auto; border-radius: 10px; background: #000; display: block; }
   #imgModal button { color: #FFFFFF; border-color: #8A8A8A; }
   #imgModal button.primary { background: #D81F26; border-color: #D81F26; }
+  .installbar { display: flex; gap: 8px; align-items: center; }
+  .installbar .x { border: 0; background: transparent; color: var(--dim); font-size: 18px; padding: 8px; }
+  #installModal { position: fixed; inset: 0; z-index: 70; overflow: auto; background: rgba(0, 0, 0, .93); padding: calc(24px + env(safe-area-inset-top, 0px)) 16px calc(24px + env(safe-area-inset-bottom, 0px)); }
+  #installModal .mbox { max-width: 460px; margin: 0 auto; display: grid; gap: 14px; color: #FFFFFF; }
+  #installModal h3 { margin: 0; font-size: 22px; text-align: center; }
+  #installModal ol { margin: 0; padding-inline-start: 22px; display: grid; gap: 12px; font-size: 18px; line-height: 1.45; }
+  #installModal .ico { display: inline-block; vertical-align: middle; width: 26px; height: 26px; margin: 0 4px; }
+  #installModal .note { color: #B0B0B0; font-size: 15px; text-align: center; margin: 0; }
+  #installModal button { color: #FFFFFF; border-color: #8A8A8A; }
+  #installModal button.primary { background: #D81F26; border-color: #D81F26; }
+  #installModal .point { text-align: center; color: #D81F26; font-size: 34px; line-height: 1; margin: 0; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -134,6 +145,10 @@
     </div>
     <button class="small" id="themeBtn" type="button">שחור / לבן</button>
   </header>
+  <div class="installbar" id="installBar" hidden>
+    <button class="primary grow" id="installBtn" type="button">הוסף למסך הבית</button>
+    <button class="x" id="installX" type="button" aria-label="סגור, לא עכשיו">✕</button>
+  </div>
 
   <section class="card">
     <h2>שומרים</h2>
@@ -210,6 +225,13 @@
       <button class="grow" id="imgTry" type="button">נסה לשתף</button>
       <button class="grow primary" id="imgClose" type="button">סגור</button>
     </div>
+  </div>
+</div>
+<div id="installModal" hidden role="dialog" aria-modal="true" aria-labelledby="installTitle">
+  <div class="mbox">
+    <h3 id="installTitle">הוסף את המאזין למסך הבית</h3>
+    <div id="installBody"></div>
+    <button class="primary" id="installClose" type="button">הבנתי</button>
   </div>
 </div>
 <div id="toast" role="status" aria-live="polite"></div>
@@ -577,7 +599,7 @@ $('imgTry').addEventListener('click', async () => {
   if (imgCache.file && !(await shareFile(imgCache.file))) toast('שיתוף ישיר לא זמין כאן. שמור את התמונה ושלח אותה מהגלריה');
 });
 $('imgClose').addEventListener('click', closeImage);
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('imgModal').hidden) closeImage(); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('imgModal').hidden) closeImage(); if (e.key === 'Escape' && $('installModal') && !$('installModal').hidden) $('installClose').click(); });
 $('goBtn').addEventListener('click', distribute);
 $('againBtn').addEventListener('click', distribute);
 $('themeBtn').addEventListener('click', () => {
@@ -715,6 +737,57 @@ window.addEventListener('pointercancel', () => endDrag(false));
 
 load();
 render();
+
+// ----- "add to home screen". Android/Chrome: the browser's own install dialog. iPhone: Apple does not let a page install itself,
+// so a short guide is shown. Inside Instagram/Facebook/TikTok the page is in their browser, where installing is impossible: first open it in the real browser.
+(function () {
+  const bar = $('installBar');
+  if (!bar || !document.querySelector('link[rel="manifest"]') || !/^https?:$/.test(location.protocol)) return;
+  const ua = navigator.userAgent || '';
+  const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const isAndroid = /Android/i.test(ua);
+  const inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|TikTok|musical_ly|Bytedance|Line\//i.test(ua);
+  const standalone = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  const DKEY = 'mazin_install_hide';
+  let hidden = false;
+  try { hidden = localStorage.getItem(DKEY) === '1'; } catch (e) { /* ignore */ }
+  let deferred = null;
+  const show = () => { if (!standalone() && !hidden) bar.hidden = false; };
+  window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); deferred = e; show(); });
+  window.addEventListener('appinstalled', () => { bar.hidden = true; deferred = null; toast('המאזין נוסף למסך הבית'); });
+  if (isIOS || isAndroid) show();
+  const SHARE = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="M7 8l5-5 5 5"/><path d="M5 12v8h14v-8"/></svg>';
+  const DOTS = '<b dir="ltr">⋯</b>', KEBAB = '<b>⋮</b>';
+  function guide(html) {
+    $('installBody').innerHTML = html;
+    $('installModal').hidden = false;
+    $('installClose').focus();
+  }
+  $('installClose').addEventListener('click', () => { $('installModal').hidden = true; $('installBtn').focus(); });
+  $('installX').addEventListener('click', () => { bar.hidden = true; hidden = true; try { localStorage.setItem(DKEY, '1'); } catch (e) { /* ignore */ } });
+  $('installBtn').addEventListener('click', async () => {
+    if (deferred) {
+      deferred.prompt();
+      try { const c = await deferred.userChoice; if (c && c.outcome === 'accepted') bar.hidden = true; } catch (e) { /* ignore */ }
+      deferred = null;
+      return;
+    }
+    if (inApp && isAndroid) {
+      location.href = 'intent://' + location.host + location.pathname + '#Intent;scheme=https;package=com.android.chrome;end';
+      setTimeout(() => guide('<ol><li>לחץ על ' + KEBAB + ' או ' + DOTS + ' בפינה למעלה.</li><li>בחר <b>"פתח בדפדפן"</b> (Chrome).</li><li>שם לחץ שוב על <b>"הוסף למסך הבית"</b>.</li></ol>'), 1200);
+      return;
+    }
+    if (inApp) {
+      guide('<p class="note">אתה בתוך אינסטגרם, ומכאן אי אפשר להוסיף למסך הבית.</p><ol><li>לחץ על ' + DOTS + ' בפינה למעלה.</li><li>בחר <b>"פתח בדפדפן החיצוני"</b> (Safari).</li><li>שם לחץ שוב על <b>"הוסף למסך הבית"</b>.</li></ol>');
+      return;
+    }
+    if (isIOS) {
+      guide('<ol><li>לחץ על כפתור השיתוף ' + SHARE + (/CriOS|FxiOS|EdgiOS/.test(ua) ? ' (ליד שורת הכתובת).' : ' בתחתית המסך.') + '</li><li>גלול ובחר <b>"הוספה למסך הבית"</b>. אם לא רואים, לחץ קודם על "עוד".</li><li>לחץ <b>"הוסף"</b>. זהו, המאזין במסך הבית.</li></ol>' + (/CriOS|FxiOS|EdgiOS/.test(ua) ? '' : '<p class="point" aria-hidden="true">↓</p>'));
+      return;
+    }
+    guide('<ol><li>לחץ על ' + KEBAB + ' בפינה למעלה.</li><li>בחר <b>"התקנת אפליקציה"</b> או <b>"הוספה למסך הבית"</b>.</li><li>אשר. זהו.</li></ol>');
+  });
+})();
 
 // Works offline once opened: the page and its icons are cached by the service worker.
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
