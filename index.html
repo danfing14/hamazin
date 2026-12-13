@@ -528,6 +528,7 @@ function addNames(text) {
 function distribute() {
   state.order = shuffle(activeGuards());
   render();
+  track('split');
   $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
@@ -600,6 +601,10 @@ $('imgTry').addEventListener('click', async () => {
 });
 $('imgClose').addEventListener('click', closeImage);
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('imgModal').hidden) closeImage(); if (e.key === 'Escape' && $('installModal') && !$('installModal').hidden) $('installClose').click(); });
+// ----- hidden visit + usage counter (GoatCounter: no cookies, nothing shown on the page)
+function track(name) {
+  try { if (window.goatcounter && window.goatcounter.count) window.goatcounter.count({ path: name, title: name, event: true }); } catch (e) { /* ignore */ }
+}
 $('goBtn').addEventListener('click', distribute);
 $('againBtn').addEventListener('click', distribute);
 $('themeBtn').addEventListener('click', () => {
@@ -794,5 +799,6 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   window.addEventListener('load', () => { navigator.serviceWorker.register('sw.js').catch(() => { /* offline support is optional */ }); });
 }
 </script>
+<script data-goatcounter="https://haramatcal.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 </body>
 </html>
