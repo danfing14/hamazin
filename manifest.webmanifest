@@ -4,7 +4,7 @@
   "description": "חלוקת שמירות אקראית והוגנת",
   "lang": "he",
   "dir": "rtl",
-  "start_url": "./",
+  "start_url": "./?ref=homescreen",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
